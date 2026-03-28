@@ -1,0 +1,24 @@
+{
+  "name": "stress-app-server",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --experimental-strip-types --experimental-transform-types --watch src/index.ts",
+    "start": "node --experimental-strip-types --experimental-transform-types src/index.ts"
+  },
+  "dependencies": {
+    "axios": "^1.7.2",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "p-limit": "^5.0.0",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.14.2",
+    "@types/uuid": "^9.0.8",
+    "tsx": "^4.15.6",
+    "typescript": "^5.4.5"
+  }
+}
