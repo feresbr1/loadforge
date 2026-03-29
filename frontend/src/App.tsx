@@ -27,8 +27,12 @@ export default function App() {
       body: JSON.stringify(config),
     }).then(async (response) => {
       if (!response.ok) {
-        const err = await response.json();
-        setError(err.errors?.join(', ') || err.error || 'Failed to start test');
+        try {
+          const err = await response.json();
+          setError(err.errors?.join(', ') || err.error || 'Failed to start test');
+        } catch {
+          setError(`Server returned ${response.status}`);
+        }
         setView(View.CONFIG);
         return;
       }
@@ -90,9 +94,10 @@ export default function App() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {error && (
-          <div className="mb-4 p-4 bg-red-900/50 border border-red-700 rounded-lg text-red-200">
-            <span className="font-medium">Error:</span> {error}
-            <button onClick={() => setError(null)} className="ml-4 text-red-400 hover:text-red-200">&times;</button>
+          <div className="mb-4 px-4 py-3 rounded-lg flex items-start gap-3 animate-slide-up" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0 mt-0.5"><circle cx="8" cy="8" r="6.5" stroke="#f87171" strokeWidth="1.2"/><path d="M8 5v3.5M8 10.5v.5" stroke="#f87171" strokeWidth="1.2" strokeLinecap="round"/></svg>
+            <p className="flex-1 text-xs" style={{ color: '#fca5a5' }}>{error}</p>
+            <button onClick={() => setError(null)} className="shrink-0 text-sm" style={{ color: '#f87171' }}>&times;</button>
           </div>
         )}
 

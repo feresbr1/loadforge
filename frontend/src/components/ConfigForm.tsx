@@ -5,6 +5,7 @@ import EnvVarsPanel from './EnvVarsPanel.tsx';
 import AssertionsPanel from './AssertionsPanel.tsx';
 import SLAPanel from './SLAPanel.tsx';
 import ScenarioBuilder from './ScenarioBuilder.tsx';
+import UrlAutocomplete, { saveUrlToHistory } from './UrlAutocomplete.tsx';
 
 const DEFAULT_CONFIG: FormConfig = {
   url: '', method: 'GET', totalRequests: 100, concurrency: 10,
@@ -35,8 +36,18 @@ type ConfigTab = 'endpoint' | 'auth' | 'assertions' | 'sla' | 'env' | 'scenario'
 interface Props { onStart: (config: StressConfig) => void; }
 interface SavedConfig { name: string; config: FormConfig; }
 
+const LAST_CONFIG_KEY = 'loadforge_last_config';
+
+function loadLastConfig(): FormConfig {
+  try {
+    const saved = localStorage.getItem(LAST_CONFIG_KEY);
+    if (saved) return { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
+  } catch { /* ignore */ }
+  return DEFAULT_CONFIG;
+}
+
 export default function ConfigForm({ onStart }: Props) {
-  const [config, setConfig] = useState<FormConfig>(DEFAULT_CONFIG);
+  const [config, setConfig] = useState<FormConfig>(loadLastConfig);
   const [activeTab, setActiveTab] = useState<ConfigTab>('endpoint');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [confirmHighLoad, setConfirmHighLoad] = useState(false);
@@ -71,6 +82,9 @@ export default function ConfigForm({ onStart }: Props) {
       warmUpRequests: config.warmUpRequests, scenario: isScenario ? config.scenario : [],
     } as StressConfig);
     setConfirmHighLoad(false);
+    // Persist last config and URL history
+    localStorage.setItem(LAST_CONFIG_KEY, JSON.stringify(config));
+    if (!isScenario && config.url) saveUrlToHistory(config.url);
   };
 
   const applyPreset = (p: Preset) => {
@@ -118,39 +132,46 @@ export default function ConfigForm({ onStart }: Props) {
         <ModeButton active={isScenario} onClick={() => { update('mode', 'scenario'); setActiveTab('endpoint'); }} accent>Multi-Step Scenario</ModeButton>
       </div>
 
-      <div>
-        <p className="section-label mb-2">Load Presets</p>
-        <div className="flex flex-wrap gap-1.5">
-          {PRESETS.map(p => (
-            <button key={p.name} type="button" onClick={() => applyPreset(p)}
-              className="group flex flex-col px-3 py-1.5 rounded-lg text-left transition-all duration-150"
-              style={{ background: 'var(--bg-raised)', border: '1px solid var(--border-subtle)' }}
-              onMouseOver={e => { (e.currentTarget.style.borderColor as any) = 'rgba(255,255,255,0.12)'; }}
-              onMouseOut={e => { (e.currentTarget.style.borderColor as any) = 'var(--border-subtle)'; }}
-            >
-              <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{p.name}</span>
-              <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{p.desc}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {savedConfigs.length > 0 && (
+      {/* Presets & Saved Configs */}
+      <div className="card !p-4 space-y-4">
         <div>
-          <p className="section-label mb-2">Saved</p>
+          <p className="section-label mb-2">Load Presets</p>
           <div className="flex flex-wrap gap-1.5">
-            {savedConfigs.map((s, i) => (
-              <div key={i} className="flex items-center rounded-lg overflow-hidden" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border-subtle)' }}>
-                <button type="button" onClick={() => loadConfig(s)} className="px-2.5 py-1 text-xs font-medium" style={{ color: 'var(--accent-hover)' }}>{s.name}</button>
-                <button type="button" onClick={() => deleteConfig(i)} className="px-1.5 py-1 text-xs transition-colors" style={{ color: 'var(--text-muted)' }}
-                  onMouseOver={e => { (e.currentTarget.style.color as any) = '#f87171'; }}
-                  onMouseOut={e => { (e.currentTarget.style.color as any) = 'var(--text-muted)'; }}
-                >&times;</button>
-              </div>
+            {PRESETS.map(p => (
+              <button key={p.name} type="button" onClick={() => applyPreset(p)}
+                className="group flex flex-col px-3 py-1.5 rounded-lg text-left transition-all duration-150"
+                style={{ background: 'var(--bg-raised)', border: '1px solid var(--border-subtle)' }}
+                onMouseOver={e => { (e.currentTarget.style.borderColor as any) = 'rgba(255,255,255,0.12)'; }}
+                onMouseOut={e => { (e.currentTarget.style.borderColor as any) = 'var(--border-subtle)'; }}
+              >
+                <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{p.name}</span>
+                <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{p.desc}</span>
+              </button>
             ))}
           </div>
         </div>
-      )}
+
+        {savedConfigs.length > 0 && (
+          <div>
+            <div className="divider !my-0 !mb-3" />
+            <p className="section-label mb-2">Your Saved Configs</p>
+            <div className="flex flex-wrap gap-1.5">
+              {savedConfigs.map((s, i) => (
+                <div key={i} className="group flex items-center rounded-lg overflow-hidden transition-all duration-150" style={{ background: 'var(--bg-input)', border: '1px solid var(--border-default)' }}>
+                  <button type="button" onClick={() => loadConfig(s)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium" style={{ color: 'var(--accent-hover)' }}>
+                    <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="opacity-50"><path d="M2 2h12v12H2z" stroke="currentColor" strokeWidth="1.5"/><path d="M5 2v4h6V2" stroke="currentColor" strokeWidth="1.2"/></svg>
+                    {s.name}
+                  </button>
+                  <button type="button" onClick={() => deleteConfig(i)} className="px-2 py-1.5 text-xs opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: 'var(--text-muted)' }}
+                    onMouseOver={e => { (e.currentTarget.style.color as any) = '#f87171'; }}
+                    onMouseOut={e => { (e.currentTarget.style.color as any) = 'var(--text-muted)'; }}
+                  >&times;</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="rounded-xl overflow-hidden" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--surface-glow)' }}>
         <div className="flex overflow-x-auto" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
@@ -181,10 +202,7 @@ export default function ConfigForm({ onStart }: Props) {
                     {HTTP_METHODS.map(m => <option key={m} value={m} style={{ color: '#e8eaed' }}>{m}</option>)}
                   </select>
                 </div>
-                <input type="url" value={config.url} onChange={e => update('url', e.target.value)}
-                  placeholder="https://api.example.com/v1/resource"
-                  required={!isScenario}
-                  className="input-field flex-1 font-mono text-sm" />
+                <UrlAutocomplete value={config.url} onChange={v => update('url', v)} required={!isScenario} />
               </div>
 
               <div>

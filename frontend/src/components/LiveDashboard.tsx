@@ -36,7 +36,7 @@ export default function LiveDashboard({ metrics, onAbort }: Props) {
           <Stat label="Throughput" value={`${latest.throughput}/s`} color="var(--accent-hover)" />
           <Stat label="Avg Latency" value={`${latest.avgResponseTime}ms`} color="#fbbf24" />
           <Stat label="Errors" value={`${latest.errorRate}%`} color={latest.errorRate > 5 ? '#f87171' : 'var(--success)'} />
-          {latest.assertionsPassRate !== undefined && (
+          {latest.assertionsPassRate != null && (
             <Stat label="Assertions" value={`${latest.assertionsPassRate}%`} color={latest.assertionsPassRate >= 95 ? 'var(--success)' : '#fbbf24'} />
           )}
         </div>
@@ -62,7 +62,7 @@ export default function LiveDashboard({ metrics, onAbort }: Props) {
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
                 <XAxis dataKey="time" stroke="#555770" tick={{ fontSize: 10 }} />
                 <YAxis stroke="#555770" tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px' }} />
+                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px', color: '#e8eaed' }} />
                 <Area type="monotone" dataKey="rps" stroke="#6366f1" fill="url(#gradAccent)" strokeWidth={1.5} />
                 <defs><linearGradient id="gradAccent" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#6366f1" stopOpacity={0.2}/><stop offset="100%" stopColor="#6366f1" stopOpacity={0}/></linearGradient></defs>
               </AreaChart>
@@ -75,7 +75,7 @@ export default function LiveDashboard({ metrics, onAbort }: Props) {
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
                 <XAxis dataKey="time" stroke="#555770" tick={{ fontSize: 10 }} />
                 <YAxis stroke="#555770" tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px' }} />
+                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px', color: '#e8eaed' }} />
                 <Line type="monotone" dataKey="avgResponse" stroke="#fbbf24" strokeWidth={1.5} dot={false} />
               </LineChart>
             </ResponsiveContainer>
@@ -87,7 +87,7 @@ export default function LiveDashboard({ metrics, onAbort }: Props) {
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
                 <XAxis dataKey="time" stroke="#555770" tick={{ fontSize: 10 }} />
                 <YAxis stroke="#555770" tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px' }} />
+                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px', color: '#e8eaed' }} />
                 <Area type="monotone" dataKey="errorRate" stroke="#ef4444" fill="url(#gradDanger)" strokeWidth={1.5} />
                 <defs><linearGradient id="gradDanger" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#ef4444" stopOpacity={0.15}/><stop offset="100%" stopColor="#ef4444" stopOpacity={0}/></linearGradient></defs>
               </AreaChart>
@@ -100,7 +100,7 @@ export default function LiveDashboard({ metrics, onAbort }: Props) {
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
                 <XAxis dataKey="time" stroke="#555770" tick={{ fontSize: 10 }} />
                 <YAxis stroke="#555770" tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px' }} />
+                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px', color: '#e8eaed' }} />
                 <Area type="monotone" dataKey="completed" stroke="#10b981" fill="url(#gradSuccess)" strokeWidth={1.5} />
                 <defs><linearGradient id="gradSuccess" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#10b981" stopOpacity={0.15}/><stop offset="100%" stopColor="#10b981" stopOpacity={0}/></linearGradient></defs>
               </AreaChart>

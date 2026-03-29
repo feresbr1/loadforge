@@ -66,13 +66,47 @@ router.post('/start', async (req: Request & { decrementActiveTests?: () => void 
     return;
   }
 
+  // Send SSE headers immediately to prevent proxy timeouts
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+
+  // Helper to send error as SSE and close
+  const sendError = (error: string) => {
+    res.write(`data: ${JSON.stringify({ type: 'error', testId: 'none', error })}\n\n`);
+    res.end();
+    req.decrementActiveTests?.();
+  };
+
+  // Check Python worker
   const workerUp = await isPythonWorkerUp();
   if (!workerUp) {
-    req.decrementActiveTests?.();
-    res.status(503).json({
-      error: 'Python stress worker is not running. Start it with: cd worker && python main.py',
-    });
+    sendError('Python stress worker is not running. Start it with: cd worker && python main.py');
     return;
+  }
+
+  // Check if target endpoint is reachable
+  const isScenarioTest = config.scenario && config.scenario.length > 0;
+  const targetUrl = isScenarioTest ? config.scenario![0]?.url : config.url;
+  if (targetUrl) {
+    try {
+      await fetch(targetUrl, { method: 'HEAD', signal: AbortSignal.timeout(5000), redirect: 'follow' });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const isRefused = msg.includes('ECONNREFUSED');
+      const isDns = msg.includes('ENOTFOUND') || msg.includes('getaddrinfo');
+      const isTimeout = msg.includes('abort') || msg.includes('timeout');
+
+      let hint = 'Could not reach the target endpoint.';
+      if (isRefused) hint = 'Connection refused — the server is not running on that port.';
+      else if (isDns) hint = 'DNS lookup failed — check the hostname.';
+      else if (isTimeout) hint = 'The endpoint did not respond within 5 seconds.';
+
+      sendError(`${hint} (${targetUrl})`);
+      return;
+    }
   }
 
   const isHighLoad = (config.totalRequests || 100) > 1000 || (config.concurrency || 10) > 100;
@@ -82,11 +116,6 @@ router.post('/start', async (req: Request & { decrementActiveTests?: () => void 
     body.auth.apikey.location = body.auth.apikey.in;
     delete body.auth.apikey.in;
   }
-
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
-  res.setHeader('Connection', 'keep-alive');
-  res.setHeader('X-Accel-Buffering', 'no');
 
   let currentTestId: string | null = null;
   let completed = false;

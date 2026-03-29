@@ -145,7 +145,16 @@ export default function FinalReport({ result: raw, onBack }: Props) {
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
                     <XAxis dataKey="name" stroke="#555770" tick={{ fontSize: 10 }} />
                     <YAxis stroke="#555770" tick={{ fontSize: 10 }} />
-                    <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px' }} />
+                    <Tooltip content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const d = payload[0];
+                      return (
+                        <div style={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '8px 12px', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+                          <p style={{ color: '#8b8fa3', fontSize: '11px', marginBottom: '2px' }}>{d.payload.name}</p>
+                          <p style={{ color: d.payload.color, fontSize: '13px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{d.value}ms</p>
+                        </div>
+                      );
+                    }} />
                     <Bar dataKey="value" radius={[3,3,0,0]}>{percentiles.map((e,i) => <Cell key={i} fill={e.color} />)}</Bar>
                   </BarChart>
                 </ResponsiveContainer>
@@ -159,7 +168,16 @@ export default function FinalReport({ result: raw, onBack }: Props) {
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
                       <XAxis dataKey="label" stroke="#555770" tick={{ fontSize: 9 }} angle={-25} textAnchor="end" height={50} />
                       <YAxis stroke="#555770" tick={{ fontSize: 10 }} />
-                      <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px' }} />
+                      <Tooltip content={({ active, payload }) => {
+                        if (!active || !payload?.length) return null;
+                        const d = payload[0];
+                        return (
+                          <div style={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '8px 12px', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+                            <p style={{ color: '#8b8fa3', fontSize: '11px', marginBottom: '2px' }}>{d.payload.label}</p>
+                            <p style={{ color: '#c4b5fd', fontSize: '13px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{d.value} requests</p>
+                          </div>
+                        );
+                      }} />
                       <Bar dataKey="count" fill="#8b5cf6" radius={[3,3,0,0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -170,10 +188,32 @@ export default function FinalReport({ result: raw, onBack }: Props) {
                 <p className="section-label mb-3">Status Codes</p>
                 <ResponsiveContainer width="100%" height={240}>
                   <PieChart>
-                    <Pie data={statusData} cx="50%" cy="50%" outerRadius={85} innerRadius={45} dataKey="value" label={({ name, value }) => `${name}: ${value}`} labelLine={false}>
+                    <Pie
+                      data={statusData} cx="50%" cy="50%" outerRadius={80} innerRadius={40}
+                      dataKey="value" paddingAngle={2}
+                      label={({ cx, cy, midAngle, outerRadius, name, value }) => {
+                        const rad = Math.PI / 180;
+                        const r = outerRadius + 18;
+                        const x = cx + r * Math.cos(-midAngle * rad);
+                        const y = cy + r * Math.sin(-midAngle * rad);
+                        return <text x={x} y={y} fill="#e8eaed" fontSize={11} fontWeight={500} textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central">{`${name}: ${value}`}</text>;
+                      }}
+                      labelLine={{ stroke: 'rgba(255,255,255,0.15)', strokeWidth: 1 }}
+                    >
                       {statusData.map((e,i) => <Cell key={i} fill={e.fill} />)}
                     </Pie>
-                    <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px' }} />
+                    <Tooltip content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const d = payload[0];
+                      return (
+                        <div style={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '8px 12px', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+                          <p style={{ color: '#e8eaed', fontSize: '12px', fontWeight: 600 }}>
+                            <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: d.payload.fill, marginRight: 6 }} />
+                            {d.name}: {d.value}
+                          </p>
+                        </div>
+                      );
+                    }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -264,7 +304,7 @@ export default function FinalReport({ result: raw, onBack }: Props) {
                 <XAxis type="number" dataKey="startOffset" name="Start" unit="ms" stroke="#555770" tick={{ fontSize: 10 }} />
                 <YAxis type="number" dataKey="duration" name="Duration" unit="ms" stroke="#555770" tick={{ fontSize: 10 }} />
                 <ZAxis range={[20, 20]} />
-                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px' }} />
+                <Tooltip contentStyle={{ background: '#111122', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontSize: '12px', color: '#e8eaed' }} />
                 <Scatter data={result.waterfall.filter(w => w.success)} fill="#10b981" name="OK" />
                 <Scatter data={result.waterfall.filter(w => !w.success)} fill="#ef4444" name="Fail" />
               </ScatterChart>
